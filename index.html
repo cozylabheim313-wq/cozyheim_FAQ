@@ -8,20 +8,21 @@
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh;}
 
-  header{background:#fff;border-bottom:1px solid #e8e4dc;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:12px;}
-  .logo{font-size:15px;font-weight:600;color:#1a1a1a;letter-spacing:-.3px;white-space:nowrap;}
+  header{background:#fff;border-bottom:1px solid #e8e4dc;padding:10px 20px;position:sticky;top:0;z-index:10;}
+  .header-row1{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .logo{font-size:15px;font-weight:600;color:#1a1a1a;letter-spacing:-.3px;}
   .logo span{color:#7A9E6B;}
-
-  .header-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
   .lang-bar{display:flex;gap:4px;}
-  .lang-btn{padding:4px 10px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .lang-btn{padding:4px 11px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;}
   .lang-btn.active{background:#7A9E6B;color:#fff;border-color:#7A9E6B;}
-  .quiz-link{padding:5px 13px;border-radius:20px;border:1px solid #7A9E6B;background:#fff;color:#7A9E6B;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;transition:all .15s;}
+
+  .header-row2{display:flex;align-items:center;justify-content:space-between;}
+  .header-row2 span{font-size:11px;color:#aaa;}
+  .quiz-link{padding:5px 16px;border-radius:20px;border:1.5px solid #7A9E6B;background:#fff;color:#7A9E6B;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s;}
   .quiz-link:hover{background:#7A9E6B;color:#fff;}
 
-  .main{max-width:720px;margin:0 auto;padding:16px;}
+  .main{max-width:720px;margin:0 auto;padding:14px 16px;}
 
-  /* 카테고리 탭 — wrap 방식으로 잘림 방지 */
   .cat-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
   .cat-btn{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;}
   .cat-btn.active{background:#7A9E6B;color:#fff;border-color:#7A9E6B;}
@@ -31,7 +32,6 @@
   .card-cat{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
   .card-q{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:10px;}
   .msg-box{background:#f5f4f0;border-radius:10px;padding:11px 13px;font-size:13px;color:#333;line-height:1.65;white-space:pre-wrap;margin-bottom:10px;}
-  .btn-row{display:flex;gap:8px;align-items:center;}
   .copy-btn{padding:5px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#555;font-size:12px;cursor:pointer;transition:all .15s;}
   .copy-btn:hover{background:#f0f0f0;}
   .copy-btn.done{color:#7A9E6B;border-color:#7A9E6B;}
@@ -39,25 +39,22 @@
   .loading{text-align:center;padding:40px;color:#aaa;font-size:14px;}
   .error{text-align:center;padding:40px;color:#e24b4a;font-size:14px;}
   footer{text-align:center;padding:24px;color:#bbb;font-size:11px;}
-
-  @media(max-width:520px){
-    .main{padding:12px;}
-    .lang-btn{padding:4px 8px;font-size:11px;}
-    .quiz-link{padding:4px 10px;font-size:11px;}
-  }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">Cozyheim <span>Staff</span></div>
-  <div class="header-right">
+  <div class="header-row1">
+    <div class="logo">Cozyheim <span>Staff</span></div>
     <div class="lang-bar">
       <button class="lang-btn active" onclick="setLang('en')">EN</button>
       <button class="lang-btn" onclick="setLang('th')">TH</button>
       <button class="lang-btn" onclick="setLang('ko')">KO</button>
       <button class="lang-btn" onclick="setLang('mm')">MM</button>
     </div>
-    <a class="quiz-link" href="quiz.html">Quiz</a>
+  </div>
+  <div class="header-row2">
+    <span>Staff response manual</span>
+    <a class="quiz-link" href="quiz.html">Go to Quiz →</a>
   </div>
 </header>
 
@@ -69,63 +66,48 @@
 
 <script>
 const DATA_URL = "https://raw.githubusercontent.com/cozylabheim313-wq/cozyheim_FAQ/main/data.json";
-let data = null;
-let lang = "en";
-let cat = null;
+let data = null, lang = "en", cat = null;
 
 async function loadData() {
   try {
     const res = await fetch(DATA_URL);
-    if (!res.ok) throw new Error("fetch failed");
+    if (!res.ok) throw new Error();
     data = await res.json();
     cat = Object.keys(data.categories)[0];
     render();
   } catch(e) {
-    document.getElementById("cards").innerHTML = '<div class="error">Failed to load data. Check your connection.</div>';
+    document.getElementById("cards").innerHTML = '<div class="error">Failed to load data.</div>';
   }
 }
 
 function setLang(l) {
   lang = l;
-  document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".lang-btn").forEach(b => {
-    if (b.textContent === l.toUpperCase()) b.classList.add("active");
+    b.classList.toggle("active", b.textContent === l.toUpperCase());
   });
   render();
 }
 
-function setCat(c) {
-  cat = c;
-  render();
-}
+function setCat(c) { cat = c; render(); }
 
 function render() {
   if (!data) return;
   const cats = data.categories;
-
-  const tabEl = document.getElementById("catWrap");
-  tabEl.innerHTML = Object.keys(cats).map(k =>
+  document.getElementById("catWrap").innerHTML = Object.keys(cats).map(k =>
     `<button class="cat-btn${k===cat?' active':''}" onclick="setCat('${k}')">${cats[k].label[lang]}</button>`
   ).join("");
-
-  const items = cats[cat].items;
-  const cardsEl = document.getElementById("cards");
-  cardsEl.innerHTML = items.map((item, i) => {
-    const msg = item.msg[lang];
-    return `<div class="card">
+  document.getElementById("cards").innerHTML = cats[cat].items.map((item, i) =>
+    `<div class="card">
       <div class="card-cat">${cats[cat].label[lang]}</div>
       <div class="card-q">${item.q[lang]}</div>
-      <div class="msg-box" id="m${i}">${msg}</div>
-      <div class="btn-row">
-        <button class="copy-btn" id="cb${i}" onclick="copyMsg(${i})">Copy</button>
-      </div>
-    </div>`;
-  }).join("");
+      <div class="msg-box" id="m${i}">${item.msg[lang]}</div>
+      <button class="copy-btn" id="cb${i}" onclick="copyMsg(${i})">Copy</button>
+    </div>`
+  ).join("");
 }
 
 function copyMsg(i) {
-  const text = document.getElementById(`m${i}`).innerText;
-  navigator.clipboard.writeText(text).then(() => {
+  navigator.clipboard.writeText(document.getElementById(`m${i}`).innerText).then(() => {
     const btn = document.getElementById(`cb${i}`);
     btn.textContent = "Copied!";
     btn.classList.add("done");
