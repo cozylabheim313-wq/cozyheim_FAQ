@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cozyheim — Staff Quiz</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh;}
+  header{background:#fff;border-bottom:1px solid #e8e4dc;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+  .logo{font-size:15px;font-weight:600;color:#1a1a1a;}.logo span{color:#7A9E6B;}
+  .lang-bar{display:flex;gap:6px;}
+  .lang-btn{padding:5px 13px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;}
+  .lang-btn.active{background:#7A9E6B;color:#fff;border-color:#7A9E6B;}
+  .main{max-width:600px;margin:0 auto;padding:20px 16px;}
+
+  /* start screen */
+  .start-screen{text-align:center;padding:40px 20px;}
+  .start-screen h2{font-size:22px;font-weight:600;margin-bottom:8px;}
+  .start-screen p{font-size:14px;color:#666;margin-bottom:28px;line-height:1.6;}
+  .start-btn{padding:13px 36px;border-radius:25px;border:none;background:#7A9E6B;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s;}
+  .start-btn:hover{background:#5C7E4E;}
+
+  /* progress */
+  .progress-bar-wrap{background:#e8e4dc;border-radius:10px;height:6px;margin-bottom:20px;}
+  .progress-bar{background:#7A9E6B;border-radius:10px;height:6px;transition:width .3s;}
+  .progress-label{font-size:12px;color:#aaa;margin-bottom:8px;text-align:right;}
+
+  /* question card */
+  .q-card{background:#fff;border-radius:16px;border:1px solid #eee;padding:22px 20px;margin-bottom:16px;}
+  .q-num{font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+  .q-text{font-size:15px;font-weight:600;color:#1a1a1a;line-height:1.5;margin-bottom:18px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .opt-btn{text-align:left;padding:12px 16px;border-radius:12px;border:1.5px solid #e0e0e0;background:#fff;font-size:13px;color:#333;cursor:pointer;line-height:1.55;transition:all .15s;white-space:pre-wrap;}
+  .opt-btn:hover:not(:disabled){border-color:#7A9E6B;background:#f0f7ed;}
+  .opt-btn.correct{border-color:#7A9E6B;background:#f0f7ed;color:#3B6D11;}
+  .opt-btn.wrong{border-color:#e24b4a;background:#fcebeb;color:#A32D2D;}
+  .opt-btn.reveal{border-color:#7A9E6B;background:#f0f7ed;color:#3B6D11;}
+  .opt-btn:disabled{cursor:default;}
+
+  /* feedback */
+  .feedback{border-radius:12px;padding:12px 15px;margin-top:14px;font-size:13px;line-height:1.55;display:none;}
+  .feedback.show{display:block;}
+  .feedback.ok{background:#f0f7ed;color:#3B6D11;border:1px solid #c0dd97;}
+  .feedback.ng{background:#fcebeb;color:#A32D2D;border:1px solid #f09595;}
+
+  /* next btn */
+  .next-btn{display:none;width:100%;padding:13px;border-radius:25px;border:none;background:#7A9E6B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-top:14px;transition:all .15s;}
+  .next-btn.show{display:block;}
+  .next-btn:hover{background:#5C7E4E;}
+
+  /* result screen */
+  .result-screen{text-align:center;padding:30px 20px;}
+  .score-circle{width:110px;height:110px;border-radius:50%;border:4px solid #7A9E6B;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 20px;}
+  .score-num{font-size:32px;font-weight:700;color:#7A9E6B;line-height:1;}
+  .score-label{font-size:11px;color:#aaa;margin-top:2px;}
+  .result-msg{font-size:16px;font-weight:600;margin-bottom:8px;}
+  .result-sub{font-size:13px;color:#666;margin-bottom:28px;line-height:1.6;}
+  .retry-btn{padding:12px 32px;border-radius:25px;border:1.5px solid #7A9E6B;background:#fff;color:#7A9E6B;font-size:14px;font-weight:600;cursor:pointer;margin-right:10px;}
+  .retry-btn:hover{background:#f0f7ed;}
+
+  .loading{text-align:center;padding:40px;color:#aaa;font-size:14px;}
+  footer{text-align:center;padding:24px;color:#bbb;font-size:11px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Cozyheim <span>Quiz</span></div>
+  <div class="lang-bar">
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('th')">TH</button>
+    <button class="lang-btn" onclick="setLang('ko')">KO</button>
+    <button class="lang-btn" onclick="setLang('mm')">MM</button>
+  </div>
+</header>
+<div class="main" id="main"><div class="loading">Loading...</div></div>
+<footer>Cozyheim Hostel Bangkok — Staff Training</footer>
+
+<script>
+const DATA_URL = "https://raw.githubusercontent.com/cozylabheim313-wq/cozyheim_FAQ/main/data.json";
+let lang = "en";
+let allItems = [];
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+const UI = {
+  en: {
+    title: "Staff Response Quiz",
+    subtitle: "Choose the best response for each guest situation.\nPractice until you can answer without hesitation!",
+    start: "Start Quiz",
+    question: "Question",
+    of: "of",
+    next: "Next Question",
+    finish: "See Results",
+    correct: "Correct!",
+    wrong: "Incorrect. The correct answer is shown in green.",
+    score: "Score",
+    great: "Excellent!",
+    good: "Good job!",
+    ok: "Keep practicing!",
+    great_sub: "You're ready to handle guests confidently.",
+    good_sub: "Review the highlighted answers and try again.",
+    ok_sub: "Read the manual and try again.",
+    retry: "Try Again",
+  },
+  th: {
+    title: "แบบทดสอบการตอบสนองพนักงาน",
+    subtitle: "เลือกคำตอบที่ดีที่สุดสำหรับแต่ละสถานการณ์\nฝึกจนสามารถตอบได้โดยไม่ลังเล!",
+    start: "เริ่มทดสอบ",
+    question: "คำถาม",
+    of: "จาก",
+    next: "คำถามถัดไป",
+    finish: "ดูผลลัพธ์",
+    correct: "ถูกต้อง!",
+    wrong: "ไม่ถูกต้อง คำตอบที่ถูกแสดงเป็นสีเขียว",
+    score: "คะแนน",
+    great: "ยอดเยี่ยม!",
+    good: "ดีมาก!",
+    ok: "ฝึกต่อไปนะคะ!",
+    great_sub: "คุณพร้อมรับมือกับแขกได้อย่างมั่นใจแล้ว",
+    good_sub: "ทบทวนคำตอบที่ไฮไลต์และลองใหม่อีกครั้ง",
+    ok_sub: "อ่านคู่มือแล้วลองใหม่อีกครั้ง",
+    retry: "ลองอีกครั้ง",
+  },
+  ko: {
+    title: "직원 응대 퀴즈",
+    subtitle: "각 상황에 가장 적합한 답변을 선택하세요.\n바로바로 답할 수 있을 때까지 연습하세요!",
+    start: "퀴즈 시작",
+    question: "문제",
+    of: "/",
+    next: "다음 문제",
+    finish: "결과 보기",
+    correct: "정답입니다!",
+    wrong: "오답입니다. 정답이 초록색으로 표시됩니다.",
+    score: "점수",
+    great: "완벽해요!",
+    good: "잘했어요!",
+    ok: "계속 연습하세요!",
+    great_sub: "고객 응대에 자신 있게 임할 수 있어요.",
+    good_sub: "표시된 답변을 복습하고 다시 도전해보세요.",
+    ok_sub: "매뉴얼을 읽고 다시 시도해보세요.",
+    retry: "다시 도전",
+  },
+  mm: {
+    title: "ဝန်ထမ်း တုံ့ပြန်မှု စမ်းသပ်ချက်",
+    subtitle: "ဧည့်သည်တစ်ဦးစီ၏ အခြေအနေအတွက် အကောင်းဆုံးတုံ့ပြန်မှုကို ရွေးချယ်ပါ။\nမတုံ့ဆိုင်းဘဲ ဖြေနိုင်သည်အထိ လေ့ကျင့်ပါ!",
+    start: "စမ်းသပ်ချက် စတင်ပါ",
+    question: "မေးခွန်း",
+    of: "/",
+    next: "နောက်မေးခွန်း",
+    finish: "ရလဒ်ကြည့်ပါ",
+    correct: "မှန်ကန်သည်!",
+    wrong: "မှားသည်။ မှန်ကန်သောဖြေချက်ကို အစိမ်းရောင်ဖြင့် ပြသည်။",
+    score: "ရမှတ်",
+    great: "အကောင်းဆုံး!",
+    good: "ကောင်းသည်!",
+    ok: "ဆက်လေ့ကျင့်ပါ!",
+    great_sub: "ဧည့်သည်များကို ယုံကြည်စိတ်ချစွာ ကိုင်တွယ်နိုင်ပြီ။",
+    good_sub: "မှတ်သားထားသောဖြေချက်များကို ပြန်လည်သုံးသပ်၍ ထပ်မံကြိုးစားပါ။",
+    ok_sub: "လမ်းညွှန်ကိုဖတ်ပြီး ထပ်မံကြိုးစားပါ။",
+    retry: "ထပ်မံကြိုးစားပါ",
+  }
+};
+
+async function loadData() {
+  try {
+    const res = await fetch(DATA_URL);
+    if (!res.ok) throw new Error();
+    const json = await res.json();
+    allItems = [];
+    Object.values(json.categories).forEach(cat => {
+      cat.items.forEach(item => allItems.push(item));
+    });
+    showStart();
+  } catch(e) {
+    document.getElementById("main").innerHTML = '<div class="loading">Failed to load. Check connection.</div>';
+  }
+}
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".lang-btn").forEach(b => {
+    if (b.textContent === l.toUpperCase()) b.classList.add("active");
+  });
+  showStart();
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function buildQuestions() {
+  const pool = shuffle(allItems).slice(0, Math.min(10, allItems.length));
+  return pool.map(item => {
+    const correct = item.msg[lang];
+    const wrong = shuffle(allItems.filter(x => x.id !== item.id)).slice(0, 3).map(x => x.msg[lang]);
+    const opts = shuffle([correct, ...wrong]);
+    return { q: item.q[lang], correct, opts };
+  });
+}
+
+function showStart() {
+  const u = UI[lang];
+  document.getElementById("main").innerHTML = `
+    <div class="start-screen">
+      <h2>${u.title}</h2>
+      <p>${u.subtitle.replace('\n','<br>')}</p>
+      <button class="start-btn" onclick="startQuiz()">${u.start}</button>
+    </div>`;
+}
+
+function startQuiz() {
+  questions = buildQuestions();
+  current = 0;
+  score = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const u = UI[lang];
+  const q = questions[current];
+  const total = questions.length;
+  const pct = (current / total) * 100;
+
+  document.getElementById("main").innerHTML = `
+    <div class="progress-label">${u.question} ${current+1} ${u.of} ${total}</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="q-card">
+      <div class="q-num">${u.question} ${current+1}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts">
+        ${q.opts.map((opt,i) => `<button class="opt-btn" id="opt${i}" onclick="answer(${i})">${opt}</button>`).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <button class="next-btn" id="nextBtn" onclick="nextQ()">
+      ${current+1 < total ? u.next : u.finish}
+    </button>`;
+}
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const u = UI[lang];
+  const q = questions[current];
+  const chosen = q.opts[idx];
+  const isCorrect = chosen === q.correct;
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.getElementById(`opt${i}`);
+    btn.disabled = true;
+    if (opt === q.correct) btn.classList.add(isCorrect && i===idx ? "correct" : "reveal");
+    else if (i === idx && !isCorrect) btn.classList.add("wrong");
+  });
+
+  const fb = document.getElementById("feedback");
+  fb.className = `feedback show ${isCorrect ? "ok" : "ng"}`;
+  fb.textContent = isCorrect ? u.correct : u.wrong;
+
+  if (isCorrect) score++;
+  document.getElementById("nextBtn").classList.add("show");
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) showResult();
+  else showQuestion();
+}
+
+function showResult() {
+  const u = UI[lang];
+  const total = questions.length;
+  const pct = Math.round((score/total)*100);
+  let msg, sub;
+  if (pct >= 80) { msg = u.great; sub = u.great_sub; }
+  else if (pct >= 50) { msg = u.good; sub = u.good_sub; }
+  else { msg = u.ok; sub = u.ok_sub; }
+
+  document.getElementById("main").innerHTML = `
+    <div class="result-screen">
+      <div class="score-circle">
+        <div class="score-num">${score}/${total}</div>
+        <div class="score-label">${u.score}</div>
+      </div>
+      <div class="result-msg">${msg}</div>
+      <div class="result-sub">${sub}</div>
+      <button class="retry-btn" onclick="startQuiz()">${u.retry}</button>
+    </div>`;
+}
+
+loadData();
+</script>
+</body>
+</html>
