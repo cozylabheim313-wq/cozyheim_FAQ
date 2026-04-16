@@ -7,17 +7,25 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh;}
-  header{background:#fff;border-bottom:1px solid #e8e4dc;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
-  .logo{font-size:15px;font-weight:600;color:#1a1a1a;letter-spacing:-.3px;}
+
+  header{background:#fff;border-bottom:1px solid #e8e4dc;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:12px;}
+  .logo{font-size:15px;font-weight:600;color:#1a1a1a;letter-spacing:-.3px;white-space:nowrap;}
   .logo span{color:#7A9E6B;}
-  .lang-bar{display:flex;gap:6px;}
-  .lang-btn{padding:5px 13px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;}
+
+  .header-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .lang-bar{display:flex;gap:4px;}
+  .lang-btn{padding:4px 10px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;}
   .lang-btn.active{background:#7A9E6B;color:#fff;border-color:#7A9E6B;}
-  .main{max-width:680px;margin:0 auto;padding:16px;}
-  .cat-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none;}
-  .cat-scroll::-webkit-scrollbar{display:none;}
-  .cat-btn{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;flex-shrink:0;}
+  .quiz-link{padding:5px 13px;border-radius:20px;border:1px solid #7A9E6B;background:#fff;color:#7A9E6B;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;transition:all .15s;}
+  .quiz-link:hover{background:#7A9E6B;color:#fff;}
+
+  .main{max-width:720px;margin:0 auto;padding:16px;}
+
+  /* 카테고리 탭 — wrap 방식으로 잘림 방지 */
+  .cat-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+  .cat-btn{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;font-size:12px;cursor:pointer;transition:all .15s;}
   .cat-btn.active{background:#7A9E6B;color:#fff;border-color:#7A9E6B;}
+
   .cards{display:flex;flex-direction:column;gap:10px;}
   .card{background:#fff;border-radius:14px;border:1px solid #eee;padding:16px 18px;}
   .card-cat{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
@@ -27,24 +35,34 @@
   .copy-btn{padding:5px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#555;font-size:12px;cursor:pointer;transition:all .15s;}
   .copy-btn:hover{background:#f0f0f0;}
   .copy-btn.done{color:#7A9E6B;border-color:#7A9E6B;}
+
   .loading{text-align:center;padding:40px;color:#aaa;font-size:14px;}
   .error{text-align:center;padding:40px;color:#e24b4a;font-size:14px;}
   footer{text-align:center;padding:24px;color:#bbb;font-size:11px;}
-  @media(max-width:480px){.main{padding:12px;}}
+
+  @media(max-width:520px){
+    .main{padding:12px;}
+    .lang-btn{padding:4px 8px;font-size:11px;}
+    .quiz-link{padding:4px 10px;font-size:11px;}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Cozyheim <span>Staff</span></div>
-  <div class="lang-bar">
-    <button class="lang-btn active" onclick="setLang('en')">EN</button>
-    <button class="lang-btn" onclick="setLang('th')">TH</button>
-    <button class="lang-btn" onclick="setLang('ko')">KO</button>
-    <button class="lang-btn" onclick="setLang('mm')">MM</button>
+  <div class="header-right">
+    <div class="lang-bar">
+      <button class="lang-btn active" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('th')">TH</button>
+      <button class="lang-btn" onclick="setLang('ko')">KO</button>
+      <button class="lang-btn" onclick="setLang('mm')">MM</button>
+    </div>
+    <a class="quiz-link" href="quiz.html">Quiz</a>
   </div>
 </header>
+
 <div class="main">
-  <div class="cat-scroll" id="catScroll"></div>
+  <div class="cat-wrap" id="catWrap"></div>
   <div class="cards" id="cards"><div class="loading">Loading...</div></div>
 </div>
 <footer>Cozyheim Hostel Bangkok — Staff Use Only</footer>
@@ -85,13 +103,11 @@ function render() {
   if (!data) return;
   const cats = data.categories;
 
-  // tabs
-  const tabEl = document.getElementById("catScroll");
+  const tabEl = document.getElementById("catWrap");
   tabEl.innerHTML = Object.keys(cats).map(k =>
     `<button class="cat-btn${k===cat?' active':''}" onclick="setCat('${k}')">${cats[k].label[lang]}</button>`
   ).join("");
 
-  // cards
   const items = cats[cat].items;
   const cardsEl = document.getElementById("cards");
   cardsEl.innerHTML = items.map((item, i) => {
